@@ -17,14 +17,18 @@ const Review=require("./models/review.js");
 const review = require("./models/review.js");
 const { reviewSchema } = require("./schema.js");
 const session = require("express-session");
+const MongoStore = require('connect-mongo');
 const flash = require("connect-flash");
 const passport = require("passport");
 const LocalStrategy = require("passport-local");
 const User = require("./models/user.js");
 
+
 const listingsRouter = require("./routes/listing.js");
 const reviewsRouter = require("./routes/review.js");
 const userRouter = require("./routes/user.js");
+
+const db_url = process.env.ATLASDB_URL;
 
 main().then(res=>{
     console.log("connected to db");
@@ -33,7 +37,7 @@ main().then(res=>{
 })
 
 async function main() {
-    mongoose.connect('mongodb://127.0.0.1:27017/wanderlust');
+    mongoose.connect(db_url);
 }
 
 app.set("view engine","ejs");
@@ -43,7 +47,20 @@ app.use(methodOverride("_method"));
 app.engine('ejs', ejsMate);
 app.use(express.static(path.join(__dirname,"/public")));
 
+const store = MongoStore.create({
+    mongoUrl:db_url,
+    crypto:{
+       secret :"mysupersecretstring" 
+    },
+    touchAfter:24 * 3600,
+});
+
+store.on("error",()=>{
+    console.log("Error in Mongo Session");
+})
+
 const sessionOptions = {
+    store,
     secret:"mysupersecretstring",
     resave:false,
     saveUninitialized:true,
@@ -53,6 +70,8 @@ const sessionOptions = {
         httpOnly:true,
     },
 };
+
+
 
 // app.get("/",(req,res)=>{
 //     res.send("Heyy! I am root");
